@@ -1,0 +1,44 @@
+# Shared by every lab site: build it and test the result. Called from a site's check.yml and deploy.yml.
+name: Lab site check
+
+on:
+  workflow_call:
+    inputs:
+      keep:
+        description: Keep the built site, ready to publish
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # each page's "last updated" date comes from its history
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Offline support
+        run: npm run smoke-test:pwa
+      - uses: ECE-Birzeit/.github/actions/check-site@v1
+        with:
+          dist: .vitepress/dist
+      - name: Stamp the version
+        if: inputs.keep
+        run: echo "{\"version\":\"$GITHUB_SHA-$GITHUB_RUN_ID\"}" > .vitepress/dist/version.json
+      - uses: actions/upload-pages-artifact@v5
+        if: inputs.keep
+        with:
+          path: .vitepress/dist
+          retention-days: 90 # what a rollback puts back

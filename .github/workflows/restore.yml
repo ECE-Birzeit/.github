@@ -1,0 +1,32 @@
+# Shared by every site: put an earlier version back by hand. Called from a site's rollback.yml.
+name: Restore
+
+on:
+  workflow_call:
+    inputs:
+      url:
+        type: string
+        required: true
+      run:
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  restore:
+    name: restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ inputs.url }}
+    steps:
+      - uses: ECE-Birzeit/.github/actions/restore@v1
+        with:
+          url: ${{ inputs.url }}
+          run: ${{ inputs.run }}

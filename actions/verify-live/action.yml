@@ -1,0 +1,26 @@
+name: Verify the live site
+description: Waits for a version to go live, then checks that the site works
+inputs:
+  url:
+    required: true
+    description: The site's address
+  version:
+    required: true
+    description: The version its version.json should name
+outputs:
+  result:
+    description: "ok, broken (the new version is up and does not work) or late (it never appeared)"
+    value: ${{ steps.verify.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      run: |
+        code=0
+        node "$GITHUB_ACTION_PATH/live.mjs" "$URL" "$VERSION" || code=$?
+        case $code in 0) r=ok ;; 1) r=broken ;; 2) r=late ;; *) r=error ;; esac
+        echo "result=$r" >> "$GITHUB_OUTPUT"
+      env:
+        URL: ${{ inputs.url }}
+        VERSION: ${{ inputs.version }}

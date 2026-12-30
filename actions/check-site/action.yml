@@ -1,0 +1,31 @@
+name: Check a built site
+description: Follows every internal link, then opens the pages in Chrome on a desktop and a phone screen
+inputs:
+  dist:
+    description: Folder with the built site
+    required: true
+  generated:
+    description: Files that only exist after a deploy, e.g. /stats.json (comma-separated)
+    default: ''
+  allow:
+    description: Outside hosts the pages may reach during the test (comma-separated)
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Links, images and anchors
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/links.mjs" "$DIST" --generated "$GENERATED"
+      env:
+        DIST: ${{ inputs.dist }}
+        GENERATED: ${{ inputs.generated }}
+    - name: Install the browser driver
+      shell: bash
+      run: npm ci --prefix "$GITHUB_ACTION_PATH" --no-audit --no-fund
+    - name: Pages in Chrome
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/browser.mjs" "$DIST" --generated "$GENERATED" --allow "$ALLOW"
+      env:
+        DIST: ${{ inputs.dist }}
+        GENERATED: ${{ inputs.generated }}
+        ALLOW: ${{ inputs.allow }}

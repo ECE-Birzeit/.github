@@ -57,4 +57,4 @@ Each repository's README has the details.
 3. Say what changed and why. Add a screenshot for anything visual.
 4. Write commit messages as a short imperative summary, like `Fix ADC channel in experiment 4`.
 
-Once merged into `main`, a change is live within a couple of minutes.
+Every pull request is built and tested, and can be merged once the check passes. After that it is live within a few minutes. [PIPELINE.md](PIPELINE.md) explains the checks, and how to roll a site back.
