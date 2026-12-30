@@ -4,6 +4,6 @@
 
 ## Checklist
 
-- [ ] The build passes locally (`npm run build`, or `npm run docs:build` in encs4110)
+- [ ] The build passes locally (`npm run build`)
 - [ ] Code snippets were tested on the lab's board or toolchain
 - [ ] Screenshots attached for visual changes
