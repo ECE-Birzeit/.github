@@ -10,9 +10,9 @@
 set -euo pipefail
 ORG=ECE-Birzeit
 apply=no; [ "${1:-}" = --apply ] && { apply=yes; shift; }
-[ $# -gt 0 ] || set -- .github landing-page encs4101 encs4110 encs5101 encs5150 lab-template
+[ $# -gt 0 ] || set -- .github lab-core landing-page encs4101 encs4110 encs5101 encs5150 lab-template
 for repo in "$@"; do
-  check="check / build"; [ "$repo" = .github ] && check=test
+  check="check / build"; case "$repo" in .github|lab-core) check=test;; esac
   body=$(jq -n --arg check "$check" --argjson approvals "${APPROVALS:-0}" --arg owners "${OWNERS:-always}" '{
     name: "Protect main", target: "branch", enforcement: "active",
     conditions: { ref_name: { include: ["refs/heads/main"], exclude: [] } },

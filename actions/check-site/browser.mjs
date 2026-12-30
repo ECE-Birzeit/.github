@@ -44,13 +44,21 @@ const total = queue.length
 
 async function visit({ url, name, width, height }) {
   const found = new Set()
-  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce' })
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })
+  // No offline copies: every page must come from the build. Hidden, as in a browser without the feature
+  await context.addInitScript(() => { delete Navigator.prototype.serviceWorker })
   await context.route('**/*', (route) => {
     const u = new URL(route.request().url())
     return u.origin === origin || !u.protocol.startsWith('http') || allow.includes(u.hostname) ? route.continue() : route.abort()
   })
   const page = await context.newPage()
   page.on('pageerror', (e) => found.add(`script error: ${e.message.split('\n')[0]}`))
+  // On a built site Vue catches a component's crash and only logs it, so look for errors in the console too
+  const logged = []
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return
+    for (const a of m.args()) logged.push(a.evaluate((x) => x instanceof Error ? x.message : '').then((e) => { if (e) found.add(`script error: ${e.split('\n')[0]}`) }, () => {}))
+  })
   page.on('response', (r) => { if (r.url().startsWith(origin) && r.status() >= 400 && !url.startsWith('/404') && !generated.includes(new URL(r.url()).pathname)) found.add(`${r.status()} for ${r.url().slice(origin.length)}`) })
   try {
     await page.goto(origin + url, { waitUntil: 'load', timeout: 30000 })
@@ -59,6 +67,7 @@ async function visit({ url, name, width, height }) {
     if (s.text < 20 && !s.frames) found.add('page is empty')
     if (name === 'phone' && s.over > 2) found.add(`scrolls sideways by ${s.over}px`)
   } catch (e) { found.add(`did not load: ${e.message.split('\n')[0]}`) }
+  await Promise.all(logged)
   await context.close()
   return [...found]
 }
