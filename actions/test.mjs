@@ -38,6 +38,7 @@ const browser = (files) => run('node', [`${here}/check-site/browser.mjs`, site(f
 test('browser: a good site passes', async () => { const r = await browser(); assert.equal(r.code, 0, r.out) })
 for (const [name, files, says] of [
   ['a script crash', { 'a.html': page('<script>nope()</script>') }, /script error: nope is not defined/],
+  ['a component crash that is only logged', { 'a.html': page('<script>try { nope() } catch (e) { console.error(e) }</script>') }, /script error: nope is not defined/],
   ['a file a script asks for and misses', { 'a.html': page('<script>fetch("/data.json")</script>') }, /404 for \/data\.json/],
   ['an empty page', { 'a.html': '<title>x</title><body></body>' }, /page is empty/],
   ['sideways scrolling on phones', { 'a.html': page('<div style="width:900px">wide</div>') }, /\(phone\): scrolls sideways/],
