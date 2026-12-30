@@ -20,7 +20,9 @@ This guide covers every repository in [ECE-Birzeit](https://github.com/ECE-Birze
 | [encs4101](https://github.com/ECE-Birzeit/encs4101) | ENCS4101 Embedded Systems Laboratory site | VitePress |
 | [encs5150](https://github.com/ECE-Birzeit/encs5150) | ENCS5150 Advanced Computer Systems Engineering Laboratory site | VitePress |
 | [encs5101](https://github.com/ECE-Birzeit/encs5101) | ENCS5101 Microprocessor and Embedded Systems Laboratory site | VitePress |
-| [landing-page](https://github.com/ECE-Birzeit/landing-page) | [birzeit.me](https://birzeit.me), the list of all labs | Static HTML |
+| [landing-page](https://github.com/ECE-Birzeit/landing-page) | [birzeit.me](https://birzeit.me): the labs, schedules, free rooms, timetable builder and calendar | Astro |
+| [lab-template](https://github.com/ECE-Birzeit/lab-template) | The starting point for a new lab site | VitePress |
+| [bzu-course-catalog](https://github.com/mabushelbaia/bzu-course-catalog) | The schedule data birzeit.me reads | Python |
 
 ## Running a site locally
 
@@ -35,9 +37,9 @@ npm run dev        # http://localhost:5173, reloads as you edit
 
 Differences per repository:
 
-- **encs4110** keeps the site in `docs/` and pulls the PDFs in as a submodule. Clone with `--recurse-submodules` and use `npm run docs:dev` / `npm run docs:build`.
+- **encs4110** pulls the PDFs in as a submodule. Clone with `--recurse-submodules`.
 - **encs4110-manual** needs a TeX distribution with `pdflatex` and Inkscape. Build with `make`.
-- **landing-page** is a single `index.html`. Open it in a browser.
+- **landing-page** is built with Astro and runs at `http://localhost:4321`. Branch from `dev`, not `main`, and open the pull request into `dev`.
 
 Each repository's README has the details.
 
@@ -48,12 +50,12 @@ Each repository's README has the details.
 - **Code must run.** Test every snippet on the lab's board or toolchain. Long files go in `snippets/` and are included into the page instead of pasted.
 - **Images** go in `public/images/exp<N>/` with kebab-case names. Compress screenshots and give every image alt text that says what it shows.
 - **Callouts:** use `::: tip` for hints, `::: warning` for anything that can damage hardware or lose work, and `::: danger` sparingly.
-- **Links:** link to other pages with root-relative paths (`/setup`, `/experiments/2`). The build fails on dead links, which is intended.
+- **Links:** link to other pages with root-relative paths (`/setup/`, `/experiments/exp2-timers`). The build fails on dead links, which is intended.
 
 ## Pull requests
 
-1. Branch from `main` and keep each pull request to one topic.
-2. Run the build before you push (`npm run build`, or `npm run docs:build` in encs4110). It catches dead links and broken includes.
+1. Branch from `main` (`dev` in landing-page) and keep each pull request to one topic.
+2. Run the build before you push (`npm run build`). It catches dead links and broken includes.
 3. Say what changed and why. Add a screenshot for anything visual.
 4. Write commit messages as a short imperative summary, like `Fix ADC channel in experiment 4`.
 
