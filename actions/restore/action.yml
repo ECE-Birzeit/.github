@@ -1,0 +1,51 @@
+name: Restore an earlier version
+description: Publishes the built site kept by an earlier deploy, without building anything
+inputs:
+  url:
+    required: true
+    description: The site's address
+  run:
+    description: Number of the deploy run to go back to. Empty means the last good one.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - id: find
+      shell: bash
+      run: |
+        LIVE=$(curl -fsS --max-time 20 "$URL/version.json" | jq -r .version) || LIVE=''
+        export LIVE
+        found=$("$GITHUB_ACTION_PATH/find-run.sh")
+        echo "Going back to run ${found% *}, version ${found#* }"
+        echo "run=${found% *}" >> "$GITHUB_OUTPUT"
+        echo "version=${found#* }" >> "$GITHUB_OUTPUT"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        CURRENT: ${{ github.run_id }}
+        RUN: ${{ inputs.run }}
+        URL: ${{ inputs.url }}
+    - uses: actions/download-artifact@v8
+      with:
+        name: github-pages
+        run-id: ${{ steps.find.outputs.run }}
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/previous
+    - uses: actions/upload-artifact@v7
+      with:
+        name: restored-pages
+        path: ${{ runner.temp }}/previous/artifact.tar
+        retention-days: 1
+        if-no-files-found: error
+    - uses: actions/deploy-pages@v5
+      with:
+        artifact_name: restored-pages
+    - id: verify
+      uses: ECE-Birzeit/.github/actions/verify-live@v1
+      with:
+        url: ${{ inputs.url }}
+        version: ${{ steps.find.outputs.version }}
+    - shell: bash
+      run: '[ "$RESULT" = ok ]'
+      env:
+        RESULT: ${{ steps.verify.outputs.result }}

@@ -1,0 +1,80 @@
+# Shared by every site: publish the built site, check it live, and put the previous version back if it is broken.
+name: Publish
+
+on:
+  workflow_call:
+    inputs:
+      url:
+        description: The site's address, e.g. https://encs4101.birzeit.me
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ inputs.url }}
+    outputs:
+      result: ${{ steps.verify.outputs.result }}
+    steps:
+      - uses: actions/deploy-pages@v5
+      - id: verify
+        uses: ECE-Birzeit/.github/actions/verify-live@v1
+        with:
+          url: ${{ inputs.url }}
+          version: ${{ github.sha }}-${{ github.run_id }}
+
+  rollback:
+    name: roll back
+    needs: deploy
+    if: needs.deploy.outputs.result == 'broken'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ inputs.url }}
+    steps:
+      - name: Put the last good version back
+        uses: ECE-Birzeit/.github/actions/restore@v1
+        with:
+          url: ${{ inputs.url }}
+
+  report:
+    name: report
+    needs: [deploy, rollback]
+    if: always() && needs.deploy.outputs.result != 'ok'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
+        run: |
+          case "$RESULT-$ROLLBACK" in
+            broken-success) title="Deploy rolled back"; body="The new version was live but broken, so the previous version was put back. \`main\` still has the bad change: revert it, or fix it in a pull request." ;;
+            broken-*) title="Site is broken and could not be rolled back"; body="The new version is live and broken, and putting the previous one back failed. Revert the last change on \`main\` now." ;;
+            late-*) title="Deploy did not appear"; body="GitHub accepted the deploy but the site still serves another version. The site was left alone. Check https://www.githubstatus.com, then run the deploy again." ;;
+            *) title="Deploy failed"; body="The site still serves the previous version. Run the deploy again, and read the log if it fails twice." ;;
+          esac
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$title (${GITHUB_SHA:0:7})" --body "$body
+
+          Site: $URL
+          Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.deploy.outputs.result }}
+          ROLLBACK: ${{ needs.rollback.result }}
+          URL: ${{ inputs.url }}
+      - name: Mark this run as failed, so a rollback never picks it
+        run: exit 1
