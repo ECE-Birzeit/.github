@@ -47,4 +47,4 @@ To undo it, move `v1` back to the earlier commit the same way.
 
 ## Merge rules
 
-`scripts/protect.sh` shows the merge rules for each repository, and `scripts/protect.sh --apply` sets them. Once there is a second maintainer, run it with `APPROVALS=1`, so that every change is read by someone else.
+`scripts/protect.sh` shows the merge rules for each repository, and `scripts/protect.sh --apply` sets them. They apply to contributors: organization owners can merge past a failing check, or push straight to `main`. Once there is a second maintainer, run it with `APPROVALS=1`, so that every change is read by someone else.
